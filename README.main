@@ -1,0 +1,82 @@
+chatbit project 
+"""
+Project 1: Rule-Based AI Chatbot
+DecodeLabs Industrial Training Kit
+
+Architecture: IPO Model
+  INPUT   -> Sanitization & Normalization
+  PROCESS -> Intent Matching (dict lookup, O(1)) & simple state
+  OUTPUT  -> Response Generation + Feedback Loop
+"""
+
+import random
+
+# ---------------------------------------------------------
+# PROCESS: Knowledge base (dictionary > if-elif ladder)
+# Using lists of keywords as keys where useful, but kept
+# simple/flat here per the spec: 5+ intents minimum.
+# ---------------------------------------------------------
+RESPONSES = {
+    "hello": ["Hi there!", "Hello! How can I help you today?"],
+    "hi": ["Hey!", "Hello there!"],
+    "how are you": ["I'm just lines of code, but I'm running smoothly!"],
+    "your name": ["I'm RuleBot, a rule-based chatbot built at DecodeLabs."],
+    "what can you do": ["I can respond to greetings, answer a few basic "
+                         "questions, and remember your name for this session."],
+    "help": ["Try: hello, how are you, your name, what can you do, bye."],
+    "thanks": ["You're welcome!", "Anytime!"],
+    "thank you": ["You're welcome!", "Anytime!"],
+}
+
+EXIT_COMMANDS = {"bye", "exit", "quit", "goodbye"}
+
+
+def sanitize(raw_input: str) -> str:
+    """PHASE 1: Input & Sanitization — normalize case and whitespace."""
+    return raw_input.lower().strip()
+
+
+def get_response(clean_input: str, user_name: str | None) -> tuple[str, str | None]:
+    """
+    PROCESS: Intent matching with a small layer of state (nested logic)
+    on top of the flat dictionary lookup, matching the deck's guidance
+    to add nested conditions for smarter responses.
+    """
+    # Nested condition #1: capture the user's name (simple slot-filling)
+    if clean_input.startswith("my name is"):
+        user_name = clean_input.replace("my name is", "").strip().title()
+        return f"Nice to meet you, {user_name}!", user_name
+
+    # Nested condition #2: personalize a greeting if we know the name
+    if clean_input in ("hello", "hi") and user_name:
+        return f"Hello again, {user_name}!", user_name
+
+    # Core lookup: O(1) dictionary access instead of an if-elif ladder
+    reply_options = RESPONSES.get(clean_input)
+    if reply_options:
+        return random.choice(reply_options), user_name
+
+    # FALLBACK: default response for unmatched input
+    return "I do not understand that yet. Type 'help' to see what I can do.", user_name
+
+
+def run_chatbot() -> None:
+    """THE HEARTBEAT: continuous loop until the kill command."""
+    print("RuleBot: Hello! I'm your rule-based chatbot. Type 'bye' to exit.")
+    user_name = None
+
+    while True:
+        raw_input_text = input("You: ")
+        clean_input = sanitize(raw_input_text)
+
+        # KILL COMMAND: clean break out of the infinite loop
+        if clean_input in EXIT_COMMANDS:
+            print("RuleBot: Goodbye! ")
+            break
+
+        reply, user_name = get_response(clean_input, user_name)
+        print(f"RuleBot: {reply}")
+
+
+if __name__ == "__main__":
+    run_chatbot()
